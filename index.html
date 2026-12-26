@@ -5,130 +5,50 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>STOCK CVSTREAM🐻💙!</title>
   <style>
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #0b1020;
-      color: #f8fafc;
-      padding: 20px;
-    }
-    .wrap {
-      max-width: 720px;
-      margin: 0 auto;
-    }
-    h1 {
-      margin: 0 0 16px;
-      font-size: 1.5rem;
-    }
-    .grid {
-      display: grid;
-      gap: 12px;
-    }
-    .card {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      padding: 14px 16px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-    }
-    .plat { font-weight: 700; font-size: 1rem; }
-    .plan { font-size: 0.9rem; opacity: 0.85; }
-    .notas { font-size: 0.8rem; opacity: 0.65; margin-top: 4px; }
-    .right { text-align: right; flex-shrink: 0; }
-    .precio { font-weight: 700; font-size: 1.05rem; }
-    .badge {
-      display: inline-block;
-      margin-top: 4px;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.75rem;
-      background: rgba(16, 185, 129, 0.2);
-      color: #6ee7b7;
-    }
-    .badge.agotado {
-      background: rgba(239, 68, 68, 0.2);
-      color: #fca5a5;
-    }
+    body { margin:0; font-family:system-ui,sans-serif; background:#0b1020; color:#f8fafc; padding:20px; }
+    .wrap { max-width:720px; margin:0 auto; }
+    h1 { margin:0 0 16px; }
+    .card { display:flex; justify-content:space-between; gap:12px; padding:14px; margin-bottom:10px; border-radius:12px; background:rgba(255,255,255,.07); }
+    .plat { font-weight:700; }
+    .plan { font-size:.9rem; opacity:.85; }
+    .precio { font-weight:700; text-align:right; }
+    .estado { font-size:.75rem; opacity:.8; text-align:right; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <h1>STOCK CVSTREAM🐻💙!</h1>
-    <div id="catalogo-cvstream" class="grid">Cargando catálogo...</div>
+    <div id="lista">Cargando...</div>
   </div>
-
   <script>
-    const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ_LGVUvrHKgE0eYFxfZPuEwcUgcfRHJMkteJsvXW4L7JPc4cvExYGo-467ymO0strlbndzGSp4mhex/pub?output=csv";
-
-    function parseCSVLine(line) {
-      const result = [];
-      let current = "";
-      let inQuotes = false;
-      for (let i = 0; i < line.length; i++) {
-        const ch = line[i];
-        if (ch === '"') {
-          if (inQuotes && line[i + 1] === '"') {
-            current += '"';
-            i++;
-          } else {
-            inQuotes = !inQuotes;
-          }
-        } else if (ch === "," && !inQuotes) {
-          result.push(current.trim());
-          current = "";
-        } else {
-          current += ch;
+    const URL_CSV = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ_LGVUvrHKgE0eYFxfZPuEwcUgcfRHJMkteJsvXW4L7JPc4cvExYGo-467ymO0strlbndzGSp4mhex/pub?output=csv";
+    fetch(URL_CSV + "&t=" + Date.now())
+      .then(r => r.text())
+      .then(txt => {
+        if (txt.includes("<") || txt.includes("Object.defineProperty")) {
+          document.getElementById("lista").textContent = "Revisa que la hoja esté publicada como CSV.";
+          return;
         }
-      }
-      result.push(current.trim());
-      return result;
-    }
-
-    async function cargarCatalogo() {
-      const contenedor = document.getElementById("catalogo-cvstream");
-      try {
-        const res = await fetch(`${CSV_URL}&t=${Date.now()}`);
-        const texto = await res.text();
-        const lineas = texto.trim().split(/\r?\n/).slice(1);
-
-        const filas = lineas
-          .map(parseCSVLine)
-          .map(cols => ({
-            plataforma: cols[0] || "",
-            plan: cols[1] || "",
-            precio_usd: cols[2] || "",
-            estado: cols[3] || "Disponible",
-            notas: cols[4] || "",
-            orden: Number(cols[5] || "999")
-          }))
-          .filter(item => item.plataforma !== "")
-          .sort((a, b) => a.orden - b.orden);
-
-        contenedor.innerHTML = filas.map(item => {
-          const agotado = item.estado.toLowerCase() === "agotado";
-          return `
+        const filas = txt.trim().split(/\r?\n/).slice(1).map(l => l.split(","));
+        document.getElementById("lista").innerHTML = filas
+          .filter(c => c[0])
+          .sort((a,b) => (Number(a[5])||999) - (Number(b[5])||999))
+          .map(c => `
             <div class="card">
               <div>
-                <div class="plat">${item.plataforma}</div>
-                <div class="plan">${item.plan}</div>
-                ${item.notas ? `<div class="notas">${item.notas}</div>` : ""}
+                <div class="plat">${c[0].trim()}</div>
+                <div class="plan">${(c[1]||"").trim()}</div>
               </div>
-              <div class="right">
-                <div class="precio">${item.precio_usd}</div>
-                <span class="badge ${agotado ? "agotado" : ""}">${item.estado}</span>
+              <div>
+                <div class="precio">${(c[2]||"").trim()}</div>
+                <div class="estado">${(c[3]||"Disponible").trim()}</div>
               </div>
             </div>
-          `;
-        }).join("") || "<p>Sin registros en el catálogo.</p>";
-      } catch (err) {
-        contenedor.innerHTML = "<p>No se pudo cargar el catálogo. Recarga la página.</p>";
-      }
-    }
-
-    cargarCatalogo();
+          `).join("");
+      })
+      .catch(() => {
+        document.getElementById("lista").textContent = "Error cargando el catálogo.";
+      });
   </script>
 </body>
 </html>
