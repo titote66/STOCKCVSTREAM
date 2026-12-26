@@ -1,518 +1,64 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>STOCK CVSTREAM🐻💙!</title>
-  <style>
-    :root {
-      --fondo: #0b0f19;
-      --tarjeta: #131b2e;
-      --borde: #23304f;
-      --azul: #2563eb;
-      --morado: #9333ea;
-      --texto: #f8fafc;
-      --texto-suave: #94a3b8;
-      --verde: #22c55e;
-      --rojo: #ef4444;
-    }
+<!-- Contenedor donde se pintará el catálogo automáticamente -->
+<div id="catalogo-cvstream" class="grid gap-3"></div>
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--fondo); color: var(--texto); padding: 16px; max-width: 720px; margin: 0 auto; }
+<script>
+  const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ_LGVUvrHKgE0eYFxfZPuEwcUgcfRHJMkteJsvXW4L7JPc4cvExYGo-467ymO0strlbndzGSp4mhex/pub?output=csv";
 
-    header { text-align: center; padding: 20px 10px; }
-    header h1 { font-size: 1.7rem; letter-spacing: 0.4px; }
-    header p { color: var(--texto-suave); margin-top: 6px; font-size: 0.9rem; }
+  async function cargarCatalogo() {
+    const contenedor = document.getElementById("catalogo-cvstream");
+    if (!contenedor) return;
 
-    .acciones { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 14px 0 22px; }
-    .btn-grupo {
-      display: block; width: 100%; text-align: center;
-      background: linear-gradient(90deg, var(--azul), var(--morado));
-      color: #fff; text-decoration: none; font-weight: 700;
-      padding: 14px; border-radius: 12px;
-    }
-    .btn-vivo {
-      display: block; width: 100%; text-align: center;
-      background: var(--tarjeta); border: 1px solid var(--borde);
-      color: #93c5fd; text-decoration: none; font-weight: 600;
-      padding: 11px; border-radius: 12px; font-size: 0.9rem;
-    }
+    contenedor.innerHTML = `<p class="text-sm opacity-75">Cargando catálogo...</p>`;
 
-    h2 { font-size: 1.1rem; margin: 24px 0 10px; color: #dbeafe; }
+    try {
+      // Agrega ?t=... para evitar caché viejo en el celular
+      const res = await fetch(`${CSV_URL}&t=${Date.now()}`);
+      const texto = await res.text();
 
-    .producto, .pago-card {
-      background: var(--tarjeta); border: 1px solid var(--borde);
-      border-radius: 14px; margin-bottom: 10px; overflow: hidden;
-    }
-    .producto-header, .pago-header {
-      width: 100%; background: none; border: none; color: var(--texto);
-      padding: 15px 16px; display: flex; justify-content: space-between; align-items: center;
-      cursor: pointer; text-align: left; font-size: 0.98rem; font-weight: 700;
-    }
-    .resumen-estado { font-size: 0.78rem; color: var(--texto-suave); font-weight: 600; }
+      const filas = texto
+        .trim()
+        .split(/\r?\n/)
+        .slice(1) // quita encabezados
+        .map(linea => {
+          const cols = linea.split(",");
+          return {
+            plataforma: (cols[0] || "").trim(),
+            plan: (cols[1] || "").trim(),
+            precio_usd: (cols[2] || "").trim(),
+            estado: (cols[3] || "").trim(),
+            notas: (cols[4] || "").trim(),
+            orden: Number((cols[5] || "999").trim())
+          };
+        })
+        .filter(item => item.plataforma !== "")
+        .sort((a, b) => a.orden - b.orden);
 
-    .producto-body, .pago-body {
-      display: none; padding: 0 14px 14px; border-top: 1px solid var(--borde);
-    }
-    .producto.abierto .producto-body,
-    .pago-card.abierto .pago-body { display: block; }
+      contenedor.innerHTML = filas.map(item => {
+        const agotado = item.estado.toLowerCase() === "agotado";
+        const badgeColor = agotado
+          ? "bg-red-500/20 text-red-300"
+          : "bg-emerald-500/20 text-emerald-300";
 
-    .plan-card {
-      margin-top: 10px; padding: 12px; border-radius: 10px;
-      background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(148, 163, 184, 0.16);
-    }
-    .plan-top {
-      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
-      margin-bottom: 6px;
-    }
-    .plan-nombre { font-weight: 700; font-size: 0.94rem; }
-    .precio { font-weight: 800; color: #60a5fa; font-size: 0.92rem; text-align: right; white-space: nowrap; }
-
-    .estado {
-      display: inline-block; font-size: 0.72rem; padding: 3px 9px;
-      border-radius: 999px; font-weight: 700; margin-bottom: 8px;
-    }
-    .disponible { background: rgba(34, 197, 94, 0.15); color: var(--verde); }
-    .agotado { background: rgba(239, 68, 68, 0.15); color: var(--rojo); }
-
-    .terminos { color: var(--texto-suave); font-size: 0.82rem; line-height: 1.4; }
-    .terminos strong { color: #e2e8f0; }
-
-    .pago-datos {
-      margin-top: 12px; padding: 12px; border-radius: 10px;
-      background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(148, 163, 184, 0.16);
-      font-size: 0.88rem; line-height: 1.5; color: #e2e8f0; white-space: pre-line;
-    }
-    .btn-copiar {
-      margin-top: 10px; width: 100%; padding: 10px 14px; border: none; border-radius: 10px;
-      background: linear-gradient(90deg, var(--azul), var(--morado));
-      color: #fff; font-weight: 700; font-size: 0.9rem; cursor: pointer;
-    }
-    .btn-copiar.copiado {
-      background: var(--verde);
-    }
-
-    footer { text-align: center; color: var(--texto-suave); font-size: 0.8rem; margin: 28px 0 12px; }
-  </style>
-</head>
-<body>
-
-  <header>
-    <h1>STOCK CVSTREAM🐻💙!</h1>
-    <p>Precios en $ & Bs • Lun-Dom 11:00 AM – 10:00 PM (Hora 🇻🇪)</p>
-  </header>
-
-  <div class="acciones">
-    <a id="link-grupo" class="btn-grupo" href="#" target="_blank" rel="noopener">
-      Entrar al Grupo de WhatsApp para pedir
-    </a>
-    <a class="btn-vivo" href="https://titote66.github.io/STOCKCVSTREAM/" target="_blank" rel="noopener">
-      Ver disponibilidad en vivo
-    </a>
-  </div>
-
-  <div id="secciones-stock"></div>
-
-  <h2>💸 Métodos de Pago ✅</h2>
-  <div id="lista-pagos"></div>
-
-  <footer>
-    CVSTREAM🐻💙! — Toca cualquier producto o método de pago para desplegar la información.
-  </footer>
-
-  <script>
-    const LINK_GRUPO_WHATSAPP = "https://chat.whatsapp.com/ICh9nwWt9CjEJHP2ukOsaI?s=cl&p=i&iam=";
-
-    const SECCIONES = [
-      {
-        titulo: "🍿 Entretenimiento & Películas",
-        productos: [
-          {
-            nombre: "Netflix",
-            planes: [
-              { nombre: "Estándar sin contraseña (1 Mes)", precio: "$6.00 | 6.780 Bs", disponible: true, terminos: "Perfil sin clave. No modificar datos ni compartir fuera del equipo." },
-              { nombre: "Estándar con contraseña (1 Mes)", precio: "$7.10 | 8.023 Bs", disponible: true, terminos: "Acceso con clave. Sujeto a condiciones de uso y garantía activa." },
-              { nombre: "VIP Extra Privado (1 Mes) — 1 Disp", precio: "$9.00 | 10.170 Bs", disponible: true, terminos: "Cupo limitado (1 disp). Respetar reglas del perfil asignado." },
-              { nombre: "CTA COMPLETA (1 Mes)", precio: "$25.80 | 29.154 Bs", disponible: true, terminos: "Cuenta completa. Mantener datos originales durante el mes." }
-            ]
-          },
-          {
-            nombre: "Disney+",
-            planes: [
-              { nombre: "Básico (sin ESPN / 1 Mes)", precio: "$2.90 | 3.277 Bs", disponible: true, terminos: "Plan básico sin ESPN. 1 perfil asignado." },
-              { nombre: "Estándar (c/ ESPN / 1 Mes)", precio: "$4.10 | 4.633 Bs", disponible: true, terminos: "Incluye ESPN según plan. No alterar correo ni clave." }
-            ]
-          },
-          {
-            nombre: "Max / HBO Max",
-            planes: [
-              { nombre: "Plan Estándar (1 Mes)", precio: "$2.20 | 2.486 Bs", disponible: true, terminos: "Garantía mensual. No cambiar datos del perfil." },
-              { nombre: "Plan Platino (1 Mes)", precio: "$2.86 | 3.232 Bs", disponible: true, terminos: "Calidad Platino según disponibilidad. Uso personal." },
-              { nombre: "Plan Platino Cta. Completa (1 Mes)", precio: "$11.80 | 13.334 Bs", disponible: true, terminos: "Cuenta completa. Soporte dentro del horario de atención." }
-            ]
-          },
-          {
-            nombre: "Paramount+",
-            planes: [
-              { nombre: "Plus (1 Mes)", precio: "$2.80 | 3.164 Bs", disponible: true, terminos: "Garantía por período activo. Perfil individual." },
-              { nombre: "Exclusivo (1 Mes)", precio: "$4.00 | 4.520 Bs", disponible: true, terminos: "Condiciones especiales del plan. No modificar acceso." }
-            ]
-          },
-          {
-            nombre: "Prime Video",
-            planes: [
-              { nombre: "1 Mes", precio: "$2.60 | 2.938 Bs", disponible: true, terminos: "Perfil garantizado durante el mes." },
-              { nombre: "CTA COMPLETA (1 Mes)", precio: "$5.40 | 6.102 Bs", disponible: true, terminos: "Cuenta completa. No cambiar datos principales." },
-              { nombre: "CTA COMPLETA (1 Año)", precio: "$58.30 | 65.879 Bs", disponible: true, terminos: "Plan anual sujeto a políticas de renovación y soporte." }
-            ]
-          },
-          {
-            nombre: "Apple TV+ (SOLO DISP ANDROID)",
-            planes: [
-              { nombre: "1 Mes", precio: "$3.40 | 3.842 Bs", disponible: true, terminos: "Compatible solo con dispositivos Android." }
-            ]
-          },
-          {
-            nombre: "ViX Premium",
-            planes: [
-              { nombre: "1 Mes", precio: "$2.00 | 2.260 Bs", disponible: true, terminos: "Garantía mensual. Respetar perfil asignado." }
-            ]
-          },
-          {
-            nombre: "Viki Rakuten",
-            planes: [
-              { nombre: "1 Mes", precio: "$2.40 | 2.712 Bs", disponible: true, terminos: "Uso según disponibilidad regional y garantía activa." }
-            ]
-          },
-          {
-            nombre: "DramaBox",
-            planes: [
-              { nombre: "1 Mes", precio: "$4.00 | 4.520 Bs", disponible: true, terminos: "Acceso mensual bajo términos del servicio." }
-            ]
-          }
-        ]
-      },
-      {
-        titulo: "⚽ TV & Deportes en Vivo",
-        productos: [
-          {
-            nombre: "DirecTV Go",
-            planes: [
-              { nombre: "PERÚ Móvil/PC (1 Mes)", precio: "$13.10 | 14.803 Bs", disponible: true, terminos: "Uso en móvil/PC según región indicada." },
-              { nombre: "Cta. Completa (1 Mes)", precio: "$22.00 | 24.860 Bs", disponible: true, terminos: "Cuenta completa. No modificar credenciales." }
-            ]
-          },
-          {
-            nombre: "IPTV",
-            planes: [
-              { nombre: "1 Mes (1 Disp)", precio: "$3.20 | 3.616 Bs", disponible: true, terminos: "1 dispositivo simultáneo. Verificar compatibilidad." },
-              { nombre: "2 Meses (1 Disp)", precio: "$5.20 | 5.876 Bs", disponible: true, terminos: "1 dispositivo. Sujeto a estabilidad de señal." },
-              { nombre: "3 Meses (1 Disp)", precio: "$8.06 | 9.108 Bs", disponible: true, terminos: "1 dispositivo. Soporte en horario de atención." },
-              { nombre: "3 Meses (4 Disp)", precio: "$10.67 | 12.057 Bs", disponible: true, terminos: "Hasta 4 dispositivos según configuración." },
-              { nombre: "6 Meses (4 Disp)", precio: "$16.70 | 18.871 Bs", disponible: true, terminos: "Plan semestral. Consultar antes de activar." }
-            ]
-          },
-          {
-            nombre: "Paneles IPTV (Créditos)",
-            planes: [
-              { nombre: "Créditos", precio: "Consultar en el grupo", disponible: true, terminos: "Precio y condiciones según paquete de créditos." }
-            ]
-          },
-          {
-            nombre: "Flujo TV",
-            planes: [
-              { nombre: "1 Mes", precio: "$2.00 | 2.260 Bs", disponible: true, terminos: "Verificar equipo compatible antes de pagar." },
-              { nombre: "6 Meses / 1 Disp", precio: "$10.00 | 11.300 Bs", disponible: true, terminos: "1 dispositivo por 6 meses." },
-              { nombre: "CTA COMPLETA (1 Mes / 3 Disp)", precio: "$5.00 | 5.650 Bs", disponible: true, terminos: "Hasta 3 dispositivos en cuenta completa." },
-              { nombre: "CTA COMPLETA (6 Meses / 3 Disp)", precio: "$28.00 | 31.640 Bs", disponible: true, terminos: "Cuenta completa semestral. No alterar datos." }
-            ]
-          },
-          {
-            nombre: "Max Player",
-            planes: [
-              { nombre: "1 Mes / 1 Disp", precio: "$3.80 | 4.294 Bs", disponible: true, terminos: "1 dispositivo activo." },
-              { nombre: "CTA COMPLETA (1 Mes / 4 Disp)", precio: "$9.00 | 10.170 Bs", disponible: true, terminos: "Hasta 4 dispositivos en cuenta completa." }
-            ]
-          },
-          {
-            nombre: "Oleada TV",
-            planes: [
-              { nombre: "1 Mes", precio: "$2.00 | 2.260 Bs", disponible: true, terminos: "Garantía mensual sujeta a disponibilidad." }
-            ]
-          },
-          {
-            nombre: "Movistar Play 🇵🇪 Exclusivo",
-            planes: [
-              { nombre: "1 Mes", precio: "$11.60 | 13.108 Bs", disponible: true, terminos: "Acceso exclusivo según requisitos regionales." }
-            ]
-          }
-        ]
-      },
-      {
-        titulo: "🎵 Música, Educación & Anime",
-        productos: [
-          {
-            nombre: "Spotify",
-            planes: [
-              { nombre: "Individual Cuenta Asignada (1 Mes)", precio: "$5.86 | 6.622 Bs", disponible: true, terminos: "Cuenta asignada. No cambiar región ni datos." },
-              { nombre: "Cuenta Asignada (3 Meses)", precio: "$15.82 | 17.877 Bs", disponible: true, terminos: "Garantía trimestral bajo condiciones del plan." }
-            ]
-          },
-          {
-            nombre: "Deezer",
-            planes: [
-              { nombre: "1 Mes", precio: "$2.86 | 3.232 Bs", disponible: true, terminos: "Garantía durante el mes contratado." }
-            ]
-          },
-          {
-            nombre: "YouTube Premium",
-            planes: [
-              { nombre: "1 Mes", precio: "$3.10 | 3.503 Bs", disponible: true, terminos: "Activación según disponibilidad del método." },
-              { nombre: "3 Meses", precio: "$8.94 | 10.107 Bs", disponible: true, terminos: "Garantía por 3 meses bajo reglas de uso." }
-            ]
-          },
-          {
-            nombre: "Crunchyroll",
-            planes: [
-              { nombre: "Estándar (1 Mes)", precio: "$2.00 | 2.260 Bs", disponible: true, terminos: "Perfil garantizado. No modificar contraseña." }
-            ]
-          }
-        ]
-      },
-      {
-        titulo: "🤖 Inteligencia Artificial & Nube",
-        productos: [
-          {
-            nombre: "ChatGPT Plus",
-            planes: [
-              { nombre: "Compartida (1 Mes)", precio: "$6.00 | 6.780 Bs", disponible: true, terminos: "Uso compartido. Respetar turnos/límites del chat." },
-              { nombre: "Compartida (3 Meses)", precio: "$15.00 | 16.950 Bs", disponible: true, terminos: "Plan compartido trimestral." },
-              { nombre: "Privada (1 Mes)", precio: "$30.00 | 33.900 Bs", disponible: true, terminos: "Acceso privado durante el mes." }
-            ]
-          },
-          {
-            nombre: "Claude Pro",
-            planes: [
-              { nombre: "Compartido (1 Mes)", precio: "$14.00 | 15.820 Bs", disponible: true, terminos: "Cuenta compartida. No alterar configuración." }
-            ]
-          },
-          {
-            nombre: "Google One + Gemini",
-            planes: [
-              { nombre: "1 Mes", precio: "$5.00 | 5.650 Bs", disponible: true, terminos: "Incluye posibles días de regalo según disponibilidad." },
-              { nombre: "3 Meses", precio: "$7.00 | 7.910 Bs", disponible: true, terminos: "Incluye posibles días de regalo según disponibilidad." }
-            ]
-          }
-        ]
-      },
-      {
-        titulo: "🎨 Diseño, Edición & Office",
-        productos: [
-          {
-            nombre: "Canva Pro EDU (50% OFF)",
-            planes: [
-              { nombre: "1 Mes", precio: "$1.04 | 588 Bs", disponible: true, terminos: "Activación por correo. Revisar antes de renovar." },
-              { nombre: "3 Meses", precio: "$1.95 | 1.102 Bs", disponible: true, terminos: "Activación por correo EDU." },
-              { nombre: "6 Meses", precio: "$2.99 | 1.690 Bs", disponible: true, terminos: "Activación por correo EDU." },
-              { nombre: "1 Año", precio: "$4.55 | 2.570 Bs", disponible: true, terminos: "Activación anual EDU." },
-              { nombre: "Panel Admin GARANTÍA 6 MESES (500 Us)", precio: "$58.00 | 65.540 Bs", disponible: true, terminos: "Panel administrativo con garantía de 6 meses." }
-            ]
-          },
-          {
-            nombre: "CapCut Pro",
-            planes: [
-              { nombre: "1 Mes", precio: "$5.92 | 6.690 Bs", disponible: true, terminos: "Garantía mensual según condiciones." },
-              { nombre: "Correo Personal (1 Mes)", precio: "$7.38 | 8.339 Bs", disponible: true, terminos: "Activación en correo personal indicado." }
-            ]
-          },
-          {
-            nombre: "Microsoft 365",
-            planes: [
-              { nombre: "1 Año", precio: "$12.00 | 13.560 Bs", disponible: true, terminos: "Licencia anual bajo términos del proveedor." }
-            ]
-          }
-        ]
-      },
-      {
-        titulo: "🛡️ Seguridad & Servicios",
-        productos: [
-          {
-            nombre: "VPN (Surfshark / NordVPN / HMA)",
-            planes: [
-              { nombre: "1 Mes", precio: "$5.40 | 6.102 Bs", disponible: true, terminos: "Servicio VPN según disponibilidad." }
-            ]
-          },
-          {
-            nombre: "Bot Doxeo Ilimitado 🇵🇪",
-            planes: [
-              { nombre: "1 Día", precio: "$2.00 | 2.260 Bs", disponible: true, terminos: "Uso responsable y sujeto a disponibilidad." },
-              { nombre: "30 Días", precio: "$13.00 | 14.690 Bs", disponible: true, terminos: "Acceso por 30 días bajo condiciones del servicio." }
-            ]
-          },
-          {
-            nombre: "Servicio de Bloqueo",
-            planes: [
-              { nombre: "1 Mes", precio: "$18.15 | 20.510 Bs", disponible: true, terminos: "Consultar requisitos antes de solicitar." }
-            ]
-          }
-        ]
-      },
-      {
-        titulo: "🎮 Gaming",
-        productos: [
-          {
-            nombre: "ROBUX (ROBLOX)",
-            planes: [
-              { nombre: "400 Robux", precio: "$7.98 | 9.018 Bs", disponible: true, terminos: "Entrega según método disponible." },
-              { nombre: "800 Robux", precio: "$15.98 | 18.058 Bs", disponible: true, terminos: "Entrega según método disponible." },
-              { nombre: "1.200 Robux", precio: "$23.98 | 27.098 Bs", disponible: true, terminos: "Entrega según método disponible." },
-              { nombre: "1.700 Robux", precio: "$31.98 | 36.138 Bs", disponible: true, terminos: "Entrega según método disponible." },
-              { nombre: "3.150 Robux", precio: "$55.98 | 63.258 Bs", disponible: true, terminos: "Entrega según método disponible." },
-              { nombre: "4.500 Robux", precio: "$79.98 | 90.378 Bs", disponible: true, terminos: "Entrega según método disponible." },
-              { nombre: "10.000 Robux", precio: "$159.98 | 180.778 Bs", disponible: true, terminos: "Entrega según método disponible." }
-            ]
-          },
-          {
-            nombre: "Free Fire (Diamantes)",
-            planes: [
-              { nombre: "110 Diamantes", precio: "$1.86 | 2.101,80 Bs", disponible: true, terminos: "Recarga por ID. Verificar ID antes de pagar." },
-              { nombre: "341 Diamantes", precio: "$5.64 | 6.373,20 Bs", disponible: true, terminos: "Recarga por ID. Verificar ID antes de pagar." },
-              { nombre: "572 Diamantes", precio: "$9.18 | 10.373,40 Bs", disponible: true, terminos: "Recarga por ID. Verificar ID antes de pagar." },
-              { nombre: "1.166 Diamantes", precio: "$17.56 | 19.842,80 Bs", disponible: true, terminos: "Recarga por ID. Verificar ID antes de pagar." },
-              { nombre: "2.376 Diamantes", precio: "$34.54 | 39.030,20 Bs", disponible: true, terminos: "Recarga por ID. Verificar ID antes de pagar." },
-              { nombre: "6.138 Diamantes", precio: "$87.40 | 98.762,00 Bs", disponible: true, terminos: "Recarga por ID. Verificar ID antes de pagar." }
-            ]
-          },
-          {
-            nombre: "GTA VI (PS5)",
-            planes: [
-              { nombre: "Edición / Reserva", precio: "$59.00 | 66.670 Bs", disponible: true, terminos: "Sujeto a condiciones de lanzamiento y entrega." }
-            ]
-          }
-        ]
-      }
-    ];
-
-    const PAGOS = [
-      {
-        nombre: "📲 Pago Móvil",
-        datos: "📞 Teléfono: 0412-7044582\n🪪 C.I.: V-33.236.467\n🏦 Banco: Venezuela"
-      },
-      {
-        nombre: "🌐 Binance",
-        datos: "🆔 ID: 1178646988"
-      },
-      {
-        nombre: "🔵 PayPal (Mín. $3)",
-        datos: "[SOLICITAR CORREO ANTES DE REALIZAR PAGO]"
-      }
-    ];
-
-    document.getElementById("link-grupo").href = LINK_GRUPO_WHATSAPP;
-
-    const root = document.getElementById("secciones-stock");
-    SECCIONES.forEach(sec => {
-      const h2 = document.createElement("h2");
-      h2.textContent = sec.titulo;
-      root.appendChild(h2);
-
-      sec.productos.forEach(item => {
-        const card = document.createElement("div");
-        card.className = "producto";
-
-        const disp = item.planes.filter(p => p.disponible).length;
-        const planesHTML = item.planes.map(p => `
-          <div class="plan-card">
-            <div class="plan-top">
-              <span class="plan-nombre">${p.nombre}</span>
-              <span class="precio">${p.precio}</span>
+        return `
+          <div class="rounded-xl border border-white/10 bg-white/5 p-4 flex items-center justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-base">${item.plataforma}</h3>
+              <p class="text-sm opacity-80">${item.plan}</p>
+              ${item.notas ? `<p class="text-xs opacity-60 mt-1">${item.notas}</p>` : ""}
             </div>
-            <span class="estado ${p.disponible ? "disponible" : "agotado"}">
-              ${p.disponible ? "Disponible" : "Agotado"}
-            </span>
-            <div class="terminos"><strong>Términos:</strong> ${p.terminos}</div>
+            <div class="text-right shrink-0">
+              <div class="font-bold text-lg">${item.precio_usd}</div>
+              <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-xs font-medium ${badgeColor}">
+                ${item.estado || "Disponible"}
+              </span>
+            </div>
           </div>
-        `).join("");
-
-        card.innerHTML = `
-          <button class="producto-header" type="button">
-            <span>${item.nombre}</span>
-            <span class="resumen-estado">${disp}/${item.planes.length} disp.</span>
-          </button>
-          <div class="producto-body">${planesHTML}</div>
         `;
-
-        card.querySelector(".producto-header").addEventListener("click", () => {
-          card.classList.toggle("abierto");
-        });
-
-        root.appendChild(card);
-      });
-    });
-
-    function copiarTexto(texto, boton) {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(texto).then(() => {
-          mostrarCopiado(boton);
-        }).catch(() => {
-          copiarFallback(texto, boton);
-        });
-      } else {
-        copiarFallback(texto, boton);
-      }
+      }).join("");
+    } catch (e) {
+      contenedor.innerHTML = `<p class="text-sm text-red-400">No se pudo cargar el catálogo. Recarga la página.</p>`;
     }
+  }
 
-    function copiarFallback(texto, boton) {
-      const area = document.createElement("textarea");
-      area.value = texto;
-      area.style.position = "fixed";
-      area.style.opacity = "0";
-      document.body.appendChild(area);
-      area.focus();
-      area.select();
-      try { document.execCommand("copy"); } catch (e) {}
-      document.body.removeChild(area);
-      mostrarCopiado(boton);
-    }
-
-    function mostrarCopiado(boton) {
-      const textoOriginal = boton.textContent;
-      boton.textContent = "¡Copiado!";
-      boton.classList.add("copiado");
-      setTimeout(() => {
-        boton.textContent = textoOriginal;
-        boton.classList.remove("copiado");
-      }, 1800);
-    }
-
-    const pagosCont = document.getElementById("lista-pagos");
-    PAGOS.forEach(p => {
-      const card = document.createElement("div");
-      card.className = "pago-card";
-
-      card.innerHTML = `
-        <button class="pago-header" type="button">
-          <span>${p.nombre}</span>
-          <span class="resumen-estado">Ver datos</span>
-        </button>
-        <div class="pago-body">
-          <div class="pago-datos">${p.datos}</div>
-          <button class="btn-copiar" type="button">Copiar datos de ${p.nombre}</button>
-        </div>
-      `;
-
-      const header = card.querySelector(".pago-header");
-      const estado = card.querySelector(".resumen-estado");
-      header.addEventListener("click", () => {
-        const abierto = card.classList.toggle("abierto");
-        estado.textContent = abierto ? "Ocultar" : "Ver datos";
-      });
-
-      const btnCopiar = card.querySelector(".btn-copiar");
-      btnCopiar.addEventListener("click", () => copiarTexto(p.datos, btnCopiar));
-
-      pagosCont.appendChild(card);
-    });
-  </script>
-</body>
-</html>
+  cargarCatalogo();
+</script>
