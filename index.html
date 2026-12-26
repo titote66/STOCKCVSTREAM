@@ -21,7 +21,7 @@
     <div id="lista">Cargando...</div>
   </div>
   <script>
-    const URL_CSV = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ_LGVUvrHKgE0eYFxfZPuEwcUgcfRHJMkteJsvXW4L7JPc4cvExYGo-467ymo0strIbndzGSp4mhex/pub?output=csv";
+    const URL_CSV = "const URL_CSV = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ_LGVUvrHKgE0eYFxfZPuEwcUgcfRHJMkteJsvXW4L7JPc4cvExYGo-467ymo0strIbndzGSp4mhex/pub?gid=0&single=true&output=csv";";
     fetch(URL_CSV + "&t=" + Date.now())
       .then(r => r.text())
       .then(txt => {
