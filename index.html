@@ -1,647 +1,517 @@
 <!DOCTYPE html>
-<html lang="es" class="dark">
+<html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CVSTREAM🐻💙! — Disponibilidad en Vivo</title>
-  <!-- Tailwind CSS via CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-          },
-          colors: {
-            navy: {
-              950: '#040915',
-              900: '#071124',
-              800: '#0e1d3a',
-              700: '#162b54',
-            },
-          },
-        },
-      },
-    };
-  </script>
+  <title>STOCK CVSTREAM🐻💙!</title>
   <style>
-    body {
-      background: radial-gradient(circle at top center, #112b57 0%, #071124 45%, #040915 100%);
-      min-height: 100vh;
+    :root {
+      --fondo: #0b0f19;
+      --tarjeta: #131b2e;
+      --borde: #23304f;
+      --azul: #2563eb;
+      --morado: #9333ea;
+      --texto: #f8fafc;
+      --texto-suave: #94a3b8;
+      --verde: #22c55e;
+      --rojo: #ef4444;
     }
-    /* Efecto Glassmorphism para tarjetas y paneles */
-    .glass-card {
-      background: rgba(14, 29, 58, 0.62);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--fondo); color: var(--texto); padding: 16px; max-width: 720px; margin: 0 auto; }
+
+    header { text-align: center; padding: 20px 10px; }
+    header h1 { font-size: 1.7rem; letter-spacing: 0.4px; }
+    header p { color: var(--texto-suave); margin-top: 6px; font-size: 0.9rem; }
+
+    .acciones { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 14px 0 22px; }
+    .btn-grupo {
+      display: block; width: 100%; text-align: center;
+      background: linear-gradient(90deg, var(--azul), var(--morado));
+      color: #fff; text-decoration: none; font-weight: 700;
+      padding: 14px; border-radius: 12px;
     }
-    /* Animación sutil para el punto de estado en vivo */
-    @keyframes soft-pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.5; transform: scale(1.18); }
+    .btn-vivo {
+      display: block; width: 100%; text-align: center;
+      background: var(--tarjeta); border: 1px solid var(--borde);
+      color: #93c5fd; text-decoration: none; font-weight: 600;
+      padding: 11px; border-radius: 12px; font-size: 0.9rem;
     }
-    .pulse-dot {
-      animation: soft-pulse 2s ease-in-out infinite;
+
+    h2 { font-size: 1.1rem; margin: 24px 0 10px; color: #dbeafe; }
+
+    .producto, .pago-card {
+      background: var(--tarjeta); border: 1px solid var(--borde);
+      border-radius: 14px; margin-bottom: 10px; overflow: hidden;
     }
-    /* Ocultar barra de scroll en filtros horizontales en móvil */
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
+    .producto-header, .pago-header {
+      width: 100%; background: none; border: none; color: var(--texto);
+      padding: 15px 16px; display: flex; justify-content: space-between; align-items: center;
+      cursor: pointer; text-align: left; font-size: 0.98rem; font-weight: 700;
     }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
+    .resumen-estado { font-size: 0.78rem; color: var(--texto-suave); font-weight: 600; }
+
+    .producto-body, .pago-body {
+      display: none; padding: 0 14px 14px; border-top: 1px solid var(--borde);
     }
+    .producto.abierto .producto-body,
+    .pago-card.abierto .pago-body { display: block; }
+
+    .plan-card {
+      margin-top: 10px; padding: 12px; border-radius: 10px;
+      background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .plan-top {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+      margin-bottom: 6px;
+    }
+    .plan-nombre { font-weight: 700; font-size: 0.94rem; }
+    .precio { font-weight: 800; color: #60a5fa; font-size: 0.92rem; text-align: right; white-space: nowrap; }
+
+    .estado {
+      display: inline-block; font-size: 0.72rem; padding: 3px 9px;
+      border-radius: 999px; font-weight: 700; margin-bottom: 8px;
+    }
+    .disponible { background: rgba(34, 197, 94, 0.15); color: var(--verde); }
+    .agotado { background: rgba(239, 68, 68, 0.15); color: var(--rojo); }
+
+    .terminos { color: var(--texto-suave); font-size: 0.82rem; line-height: 1.4; }
+    .terminos strong { color: #e2e8f0; }
+
+    .pago-datos {
+      margin-top: 12px; padding: 12px; border-radius: 10px;
+      background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(148, 163, 184, 0.16);
+      font-size: 0.88rem; line-height: 1.5; color: #e2e8f0; white-space: pre-line;
+    }
+    .btn-copiar {
+      margin-top: 10px; width: 100%; padding: 10px 14px; border: none; border-radius: 10px;
+      background: linear-gradient(90deg, var(--azul), var(--morado));
+      color: #fff; font-weight: 700; font-size: 0.9rem; cursor: pointer;
+    }
+    .btn-copiar.copiado {
+      background: var(--verde);
+    }
+
+    footer { text-align: center; color: var(--texto-suave); font-size: 0.8rem; margin: 28px 0 12px; }
   </style>
 </head>
-<body class="text-slate-100 font-sans antialiased selection:bg-sky-500/30 selection:text-sky-200">
-  <!-- Contenedor principal responsivo -->
-  <div class="w-full max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12 flex flex-col min-h-screen">
+<body>
 
-    <!-- Encabezado -->
-    <header class="text-center mb-7">
-      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-sky-500/10 border border-sky-400/30 text-sky-200 text-xs font-medium mb-4">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
-        <span>Disponibilidad en vivo • Solo consulta</span>
-      </div>
+  <header>
+    <h1>STOCK CVSTREAM🐻💙!</h1>
+    <p>Precios en $ & Bs • Lun-Dom 11:00 AM – 10:00 PM (Hora 🇻🇪)</p>
+  </header>
 
-      <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white mb-2 leading-tight">
-        CVSTREAM🐻💙! <span class="text-sky-400">— Disponibilidad</span>
-      </h1>
-      <p class="text-slate-300 text-sm sm:text-base font-medium">
-        Consulta al instante si tu plataforma favorita está disponible
-      </p>
-
-      <!-- Controles de actualización y marca de tiempo -->
-      <div class="mt-4 flex flex-wrap items-center justify-center gap-2.5 text-xs text-slate-400">
-        <span id="last-updated" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-navy-900/70 border border-sky-500/15">
-          <svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
-          </svg>
-          <span>Última actualización: --</span>
-        </span>
-
-        <button
-          id="refresh-btn"
-          type="button"
-          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-sky-500/20 hover:bg-sky-500/35 active:scale-95 border border-sky-400/35 text-sky-200 font-semibold transition cursor-pointer"
-          aria-label="Actualizar disponibilidad ahora"
-        >
-          <svg id="refresh-icon" class="w-3.5 h-3.5 transition-transform duration-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-          <span>Actualizar ahora</span>
-        </button>
-
-        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-navy-900/70 border border-sky-500/15 cursor-pointer select-none">
-          <input id="auto-refresh-toggle" type="checkbox" class="accent-sky-500 w-3.5 h-3.5 rounded" checked />
-          <span class="text-slate-300">Auto (60s)</span>
-        </label>
-      </div>
-    </header>
-
-    <!-- Contadores generales superiores (Total, Disponibles, Agotadas) -->
-    <section class="grid grid-cols-3 gap-2.5 sm:gap-4 mb-5" aria-label="Resumen de disponibilidad">
-      <div class="glass-card rounded-2xl p-3 sm:p-4 border border-sky-400/20 text-center shadow-lg">
-        <p class="text-[11px] sm:text-xs uppercase tracking-wider text-slate-400 font-semibold">Total</p>
-        <p id="stat-total" class="text-xl sm:text-3xl font-extrabold text-white mt-0.5">--</p>
-      </div>
-      <div class="glass-card rounded-2xl p-3 sm:p-4 border border-emerald-400/25 text-center shadow-lg">
-        <p class="text-[11px] sm:text-xs uppercase tracking-wider text-emerald-300/80 font-semibold">Disponibles</p>
-        <p id="stat-disponibles" class="text-xl sm:text-3xl font-extrabold text-emerald-400 mt-0.5">--</p>
-      </div>
-      <div class="glass-card rounded-2xl p-3 sm:p-4 border border-rose-400/25 text-center shadow-lg">
-        <p class="text-[11px] sm:text-xs uppercase tracking-wider text-rose-300/80 font-semibold">Agotadas</p>
-        <p id="stat-agotadas" class="text-xl sm:text-3xl font-extrabold text-rose-400 mt-0.5">--</p>
-      </div>
-    </section>
-
-    <!-- Buscador instantáneo -->
-    <div class="relative mb-4">
-      <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4">
-        <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 105.1 5.1a7.5 7.5 0 0011.55 11.55z" />
-        </svg>
-      </div>
-      <input
-        id="search-input"
-        type="text"
-        placeholder="Buscar plataforma (ej. Netflix, Disney, Max, IPTV, Canva...)"
-        class="w-full pl-11 pr-10 py-3.5 rounded-2xl glass-card border border-sky-400/25 text-white placeholder-slate-400 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-sky-500/60 focus:border-sky-400 transition shadow-inner"
-        autocomplete="off"
-      />
-      <button
-        id="clear-search"
-        type="button"
-        class="hidden absolute inset-y-0 right-0 items-center pr-3.5 text-slate-400 hover:text-white transition cursor-pointer"
-        aria-label="Limpiar búsqueda"
-      >
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-        </svg>
-      </button>
-    </div>
-
-    <!-- Botones de filtro de un clic -->
-    <nav class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-6" aria-label="Filtrar por estado">
-      <button
-        type="button"
-        data-filter="all"
-        class="filter-pill shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer active:scale-95"
-      >
-        <span>Todas</span>
-        <span class="pill-count px-1.5 py-0.5 rounded-md text-[11px] bg-white/15">0</span>
-      </button>
-      <button
-        type="button"
-        data-filter="disponible"
-        class="filter-pill shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer active:scale-95"
-      >
-        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-        <span>Disponibles</span>
-        <span class="pill-count px-1.5 py-0.5 rounded-md text-[11px] bg-white/10">0</span>
-      </button>
-      <button
-        type="button"
-        data-filter="agotado"
-        class="filter-pill shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer active:scale-95"
-      >
-        <span class="w-2 h-2 rounded-full bg-rose-400"></span>
-        <span>Agotadas</span>
-        <span class="pill-count px-1.5 py-0.5 rounded-md text-[11px] bg-white/10">0</span>
-      </button>
-      <button
-        type="button"
-        data-filter="pocas"
-        class="filter-pill shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer active:scale-95"
-      >
-        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-        <span>Pocas unidades</span>
-        <span class="pill-count px-1.5 py-0.5 rounded-md text-[11px] bg-white/10">0</span>
-      </button>
-    </nav>
-
-    <!-- Banner de error (sin alert()) -->
-    <div id="error-banner" class="hidden mb-4 p-4 rounded-2xl bg-rose-500/15 border border-rose-400/35 text-rose-200 text-xs sm:text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div class="flex items-start gap-2.5">
-        <span class="text-base leading-none mt-0.5">⚠️</span>
-        <p id="error-message">No se pudo cargar la disponibilidad en vivo. Intenta actualizar nuevamente.</p>
-      </div>
-      <button
-        id="retry-btn"
-        type="button"
-        class="shrink-0 px-3.5 py-1.5 rounded-xl bg-rose-500/25 hover:bg-rose-500/35 border border-rose-300/30 text-white font-semibold text-xs transition cursor-pointer"
-      >
-        Reintentar
-      </button>
-    </div>
-
-    <!-- Estado de carga (Skeleton) -->
-    <div id="loading-state" class="space-y-6">
-      <div>
-        <div class="h-6 w-48 rounded-lg bg-navy-800/80 animate-pulse mb-3"></div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
-          <div class="glass-card rounded-2xl p-5 border border-sky-500/15 animate-pulse h-20"></div>
-          <div class="glass-card rounded-2xl p-5 border border-sky-500/15 animate-pulse h-20"></div>
-          <div class="glass-card rounded-2xl p-5 border border-sky-500/15 animate-pulse h-20"></div>
-          <div class="glass-card rounded-2xl p-5 border border-sky-500/15 animate-pulse h-20"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Contenedor dinámico de secciones/categorías -->
-    <main id="categories-container" class="hidden space-y-8 flex-1">
-      <!-- Las secciones se renderizan aquí automáticamente -->
-    </main>
-
-    <!-- Estado vacío al buscar o filtrar -->
-    <div id="empty-state" class="hidden text-center py-12 px-4 rounded-2xl glass-card border border-sky-500/15 mt-2">
-      <p class="text-2xl mb-2">🔍</p>
-      <p class="text-white font-semibold">No se encontraron plataformas</p>
-      <p class="text-slate-400 text-sm mt-1">Prueba con otro nombre o cambia el filtro seleccionado.</p>
-    </div>
-
-    <!-- Pie de página -->
-    <footer class="mt-12 pt-6 border-t border-sky-500/20 text-center space-y-2">
-      <p class="text-xs sm:text-sm text-slate-200 font-medium">
-        CVSTREAM🐻💙! • Horario de atención: Lunes a domingo de 11:00 AM a 10:00 PM (Hora 🇻🇪)
-      </p>
-      <p class="text-[11px] text-slate-400">
-        Página informativa de solo lectura (sin carrito ni pedidos)
-      </p>
-    </footer>
+  <div class="acciones">
+    <a id="link-grupo" class="btn-grupo" href="#" target="_blank" rel="noopener">
+      Entrar al Grupo de WhatsApp para pedir
+    </a>
+    <a class="btn-vivo" href="https://titote66.github.io/STOCKCVSTREAM/" target="_blank" rel="noopener">
+      Ver disponibilidad en vivo
+    </a>
   </div>
 
-  <script>
-    // =========================================================================
-    // 1. CONFIGURACIÓN PRINCIPAL (Fácil de editar)
-    // =========================================================================
-    const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSutxGD235YM3FT7y0n5ibnzaQ2eQKPEFLfRpkTrcaY5j13B6tifQIjJ0Axng1JVcYT33WhalrHvPRH/pub?output=csv";
+  <div id="secciones-stock"></div>
 
-    // Secciones en orden de aparición.
-    // Puedes cambiar los títulos o mover palabras clave (en minúsculas) entre listas.
-    const CATEGORIES = [
+  <h2>💸 Métodos de Pago ✅</h2>
+  <div id="lista-pagos"></div>
+
+  <footer>
+    CVSTREAM🐻💙! — Toca cualquier producto o método de pago para desplegar la información.
+  </footer>
+
+  <script>
+    const LINK_GRUPO_WHATSAPP = "https://chat.whatsapp.com/ICh9nwWt9CjEJHP2ukOsaI?s=cl&p=i&iam=";
+
+    const SECCIONES = [
       {
-        id: "populares",
-        title: "🔥 Lo más pedido",
-        accent: "text-amber-300 border-amber-400/30 bg-amber-500/10",
-        keywords: ["netflix", "netflx", "disney", "max", "hbo", "prime"]
+        titulo: "🍿 Entretenimiento & Películas",
+        productos: [
+          {
+            nombre: "Netflix",
+            planes: [
+              { nombre: "Estándar sin contraseña (1 Mes)", precio: "$6.00 | 6.780 Bs", disponible: true, terminos: "Perfil sin clave. No modificar datos ni compartir fuera del equipo." },
+              { nombre: "Estándar con contraseña (1 Mes)", precio: "$7.10 | 8.023 Bs", disponible: true, terminos: "Acceso con clave. Sujeto a condiciones de uso y garantía activa." },
+              { nombre: "VIP Extra Privado (1 Mes) — 1 Disp", precio: "$9.00 | 10.170 Bs", disponible: true, terminos: "Cupo limitado (1 disp). Respetar reglas del perfil asignado." },
+              { nombre: "CTA COMPLETA (1 Mes)", precio: "$25.80 | 29.154 Bs", disponible: true, terminos: "Cuenta completa. Mantener datos originales durante el mes." }
+            ]
+          },
+          {
+            nombre: "Disney+",
+            planes: [
+              { nombre: "Básico (sin ESPN / 1 Mes)", precio: "$2.90 | 3.277 Bs", disponible: true, terminos: "Plan básico sin ESPN. 1 perfil asignado." },
+              { nombre: "Estándar (c/ ESPN / 1 Mes)", precio: "$4.10 | 4.633 Bs", disponible: true, terminos: "Incluye ESPN según plan. No alterar correo ni clave." }
+            ]
+          },
+          {
+            nombre: "Max / HBO Max",
+            planes: [
+              { nombre: "Plan Estándar (1 Mes)", precio: "$2.20 | 2.486 Bs", disponible: true, terminos: "Garantía mensual. No cambiar datos del perfil." },
+              { nombre: "Plan Platino (1 Mes)", precio: "$2.86 | 3.232 Bs", disponible: true, terminos: "Calidad Platino según disponibilidad. Uso personal." },
+              { nombre: "Plan Platino Cta. Completa (1 Mes)", precio: "$11.80 | 13.334 Bs", disponible: true, terminos: "Cuenta completa. Soporte dentro del horario de atención." }
+            ]
+          },
+          {
+            nombre: "Paramount+",
+            planes: [
+              { nombre: "Plus (1 Mes)", precio: "$2.80 | 3.164 Bs", disponible: true, terminos: "Garantía por período activo. Perfil individual." },
+              { nombre: "Exclusivo (1 Mes)", precio: "$4.00 | 4.520 Bs", disponible: true, terminos: "Condiciones especiales del plan. No modificar acceso." }
+            ]
+          },
+          {
+            nombre: "Prime Video",
+            planes: [
+              { nombre: "1 Mes", precio: "$2.60 | 2.938 Bs", disponible: true, terminos: "Perfil garantizado durante el mes." },
+              { nombre: "CTA COMPLETA (1 Mes)", precio: "$5.40 | 6.102 Bs", disponible: true, terminos: "Cuenta completa. No cambiar datos principales." },
+              { nombre: "CTA COMPLETA (1 Año)", precio: "$58.30 | 65.879 Bs", disponible: true, terminos: "Plan anual sujeto a políticas de renovación y soporte." }
+            ]
+          },
+          {
+            nombre: "Apple TV+ (SOLO DISP ANDROID)",
+            planes: [
+              { nombre: "1 Mes", precio: "$3.40 | 3.842 Bs", disponible: true, terminos: "Compatible solo con dispositivos Android." }
+            ]
+          },
+          {
+            nombre: "ViX Premium",
+            planes: [
+              { nombre: "1 Mes", precio: "$2.00 | 2.260 Bs", disponible: true, terminos: "Garantía mensual. Respetar perfil asignado." }
+            ]
+          },
+          {
+            nombre: "Viki Rakuten",
+            planes: [
+              { nombre: "1 Mes", precio: "$2.40 | 2.712 Bs", disponible: true, terminos: "Uso según disponibilidad regional y garantía activa." }
+            ]
+          },
+          {
+            nombre: "DramaBox",
+            planes: [
+              { nombre: "1 Mes", precio: "$4.00 | 4.520 Bs", disponible: true, terminos: "Acceso mensual bajo términos del servicio." }
+            ]
+          }
+        ]
       },
       {
-        id: "tv",
-        title: "📺 TV en Vivo e IPTV",
-        accent: "text-cyan-300 border-cyan-400/30 bg-cyan-500/10",
-        keywords: ["iptv", "directv", "flujo", "flujotv"]
+        titulo: "⚽ TV & Deportes en Vivo",
+        productos: [
+          {
+            nombre: "DirecTV Go",
+            planes: [
+              { nombre: "PERÚ Móvil/PC (1 Mes)", precio: "$13.10 | 14.803 Bs", disponible: true, terminos: "Uso en móvil/PC según región indicada." },
+              { nombre: "Cta. Completa (1 Mes)", precio: "$22.00 | 24.860 Bs", disponible: true, terminos: "Cuenta completa. No modificar credenciales." }
+            ]
+          },
+          {
+            nombre: "IPTV",
+            planes: [
+              { nombre: "1 Mes (1 Disp)", precio: "$3.20 | 3.616 Bs", disponible: true, terminos: "1 dispositivo simultáneo. Verificar compatibilidad." },
+              { nombre: "2 Meses (1 Disp)", precio: "$5.20 | 5.876 Bs", disponible: true, terminos: "1 dispositivo. Sujeto a estabilidad de señal." },
+              { nombre: "3 Meses (1 Disp)", precio: "$8.06 | 9.108 Bs", disponible: true, terminos: "1 dispositivo. Soporte en horario de atención." },
+              { nombre: "3 Meses (4 Disp)", precio: "$10.67 | 12.057 Bs", disponible: true, terminos: "Hasta 4 dispositivos según configuración." },
+              { nombre: "6 Meses (4 Disp)", precio: "$16.70 | 18.871 Bs", disponible: true, terminos: "Plan semestral. Consultar antes de activar." }
+            ]
+          },
+          {
+            nombre: "Paneles IPTV (Créditos)",
+            planes: [
+              { nombre: "Créditos", precio: "Consultar en el grupo", disponible: true, terminos: "Precio y condiciones según paquete de créditos." }
+            ]
+          },
+          {
+            nombre: "Flujo TV",
+            planes: [
+              { nombre: "1 Mes", precio: "$2.00 | 2.260 Bs", disponible: true, terminos: "Verificar equipo compatible antes de pagar." },
+              { nombre: "6 Meses / 1 Disp", precio: "$10.00 | 11.300 Bs", disponible: true, terminos: "1 dispositivo por 6 meses." },
+              { nombre: "CTA COMPLETA (1 Mes / 3 Disp)", precio: "$5.00 | 5.650 Bs", disponible: true, terminos: "Hasta 3 dispositivos en cuenta completa." },
+              { nombre: "CTA COMPLETA (6 Meses / 3 Disp)", precio: "$28.00 | 31.640 Bs", disponible: true, terminos: "Cuenta completa semestral. No alterar datos." }
+            ]
+          },
+          {
+            nombre: "Max Player",
+            planes: [
+              { nombre: "1 Mes / 1 Disp", precio: "$3.80 | 4.294 Bs", disponible: true, terminos: "1 dispositivo activo." },
+              { nombre: "CTA COMPLETA (1 Mes / 4 Disp)", precio: "$9.00 | 10.170 Bs", disponible: true, terminos: "Hasta 4 dispositivos en cuenta completa." }
+            ]
+          },
+          {
+            nombre: "Oleada TV",
+            planes: [
+              { nombre: "1 Mes", precio: "$2.00 | 2.260 Bs", disponible: true, terminos: "Garantía mensual sujeta a disponibilidad." }
+            ]
+          },
+          {
+            nombre: "Movistar Play 🇵🇪 Exclusivo",
+            planes: [
+              { nombre: "1 Mes", precio: "$11.60 | 13.108 Bs", disponible: true, terminos: "Acceso exclusivo según requisitos regionales." }
+            ]
+          }
+        ]
       },
       {
-        id: "streamings",
-        title: "🎬 Otros Streamings",
-        accent: "text-sky-300 border-sky-400/30 bg-sky-500/10",
-        keywords: ["paramount", "apple", "vix", "viki", "rakuten"]
+        titulo: "🎵 Música, Educación & Anime",
+        productos: [
+          {
+            nombre: "Spotify",
+            planes: [
+              { nombre: "Individual Cuenta Asignada (1 Mes)", precio: "$5.86 | 6.622 Bs", disponible: true, terminos: "Cuenta asignada. No cambiar región ni datos." },
+              { nombre: "Cuenta Asignada (3 Meses)", precio: "$15.82 | 17.877 Bs", disponible: true, terminos: "Garantía trimestral bajo condiciones del plan." }
+            ]
+          },
+          {
+            nombre: "Deezer",
+            planes: [
+              { nombre: "1 Mes", precio: "$2.86 | 3.232 Bs", disponible: true, terminos: "Garantía durante el mes contratado." }
+            ]
+          },
+          {
+            nombre: "YouTube Premium",
+            planes: [
+              { nombre: "1 Mes", precio: "$3.10 | 3.503 Bs", disponible: true, terminos: "Activación según disponibilidad del método." },
+              { nombre: "3 Meses", precio: "$8.94 | 10.107 Bs", disponible: true, terminos: "Garantía por 3 meses bajo reglas de uso." }
+            ]
+          },
+          {
+            nombre: "Crunchyroll",
+            planes: [
+              { nombre: "Estándar (1 Mes)", precio: "$2.00 | 2.260 Bs", disponible: true, terminos: "Perfil garantizado. No modificar contraseña." }
+            ]
+          }
+        ]
       },
       {
-        id: "otros",
-        title: "✨ Música, Diseño y Otros",
-        accent: "text-indigo-300 border-indigo-400/30 bg-indigo-500/10",
-        keywords: [] // Categoría por defecto para todo lo demás (Canva, Deezer, Google One, etc.)
+        titulo: "🤖 Inteligencia Artificial & Nube",
+        productos: [
+          {
+            nombre: "ChatGPT Plus",
+            planes: [
+              { nombre: "Compartida (1 Mes)", precio: "$6.00 | 6.780 Bs", disponible: true, terminos: "Uso compartido. Respetar turnos/límites del chat." },
+              { nombre: "Compartida (3 Meses)", precio: "$15.00 | 16.950 Bs", disponible: true, terminos: "Plan compartido trimestral." },
+              { nombre: "Privada (1 Mes)", precio: "$30.00 | 33.900 Bs", disponible: true, terminos: "Acceso privado durante el mes." }
+            ]
+          },
+          {
+            nombre: "Claude Pro",
+            planes: [
+              { nombre: "Compartido (1 Mes)", precio: "$14.00 | 15.820 Bs", disponible: true, terminos: "Cuenta compartida. No alterar configuración." }
+            ]
+          },
+          {
+            nombre: "Google One + Gemini",
+            planes: [
+              { nombre: "1 Mes", precio: "$5.00 | 5.650 Bs", disponible: true, terminos: "Incluye posibles días de regalo según disponibilidad." },
+              { nombre: "3 Meses", precio: "$7.00 | 7.910 Bs", disponible: true, terminos: "Incluye posibles días de regalo según disponibilidad." }
+            ]
+          }
+        ]
+      },
+      {
+        titulo: "🎨 Diseño, Edición & Office",
+        productos: [
+          {
+            nombre: "Canva Pro EDU (50% OFF)",
+            planes: [
+              { nombre: "1 Mes", precio: "$1.04 | 588 Bs", disponible: true, terminos: "Activación por correo. Revisar antes de renovar." },
+              { nombre: "3 Meses", precio: "$1.95 | 1.102 Bs", disponible: true, terminos: "Activación por correo EDU." },
+              { nombre: "6 Meses", precio: "$2.99 | 1.690 Bs", disponible: true, terminos: "Activación por correo EDU." },
+              { nombre: "1 Año", precio: "$4.55 | 2.570 Bs", disponible: true, terminos: "Activación anual EDU." },
+              { nombre: "Panel Admin GARANTÍA 6 MESES (500 Us)", precio: "$58.00 | 65.540 Bs", disponible: true, terminos: "Panel administrativo con garantía de 6 meses." }
+            ]
+          },
+          {
+            nombre: "CapCut Pro",
+            planes: [
+              { nombre: "1 Mes", precio: "$5.92 | 6.690 Bs", disponible: true, terminos: "Garantía mensual según condiciones." },
+              { nombre: "Correo Personal (1 Mes)", precio: "$7.38 | 8.339 Bs", disponible: true, terminos: "Activación en correo personal indicado." }
+            ]
+          },
+          {
+            nombre: "Microsoft 365",
+            planes: [
+              { nombre: "1 Año", precio: "$12.00 | 13.560 Bs", disponible: true, terminos: "Licencia anual bajo términos del proveedor." }
+            ]
+          }
+        ]
+      },
+      {
+        titulo: "🛡️ Seguridad & Servicios",
+        productos: [
+          {
+            nombre: "VPN (Surfshark / NordVPN / HMA)",
+            planes: [
+              { nombre: "1 Mes", precio: "$5.40 | 6.102 Bs", disponible: true, terminos: "Servicio VPN según disponibilidad." }
+            ]
+          },
+          {
+            nombre: "Bot Doxeo Ilimitado 🇵🇪",
+            planes: [
+              { nombre: "1 Día", precio: "$2.00 | 2.260 Bs", disponible: true, terminos: "Uso responsable y sujeto a disponibilidad." },
+              { nombre: "30 Días", precio: "$13.00 | 14.690 Bs", disponible: true, terminos: "Acceso por 30 días bajo condiciones del servicio." }
+            ]
+          },
+          {
+            nombre: "Servicio de Bloqueo",
+            planes: [
+              { nombre: "1 Mes", precio: "$18.15 | 20.510 Bs", disponible: true, terminos: "Consultar requisitos antes de solicitar." }
+            ]
+          }
+        ]
+      },
+      {
+        titulo: "🎮 Gaming",
+        productos: [
+          {
+            nombre: "ROBUX (ROBLOX)",
+            planes: [
+              { nombre: "400 Robux", precio: "$7.98 | 9.018 Bs", disponible: true, terminos: "Entrega según método disponible." },
+              { nombre: "800 Robux", precio: "$15.98 | 18.058 Bs", disponible: true, terminos: "Entrega según método disponible." },
+              { nombre: "1.200 Robux", precio: "$23.98 | 27.098 Bs", disponible: true, terminos: "Entrega según método disponible." },
+              { nombre: "1.700 Robux", precio: "$31.98 | 36.138 Bs", disponible: true, terminos: "Entrega según método disponible." },
+              { nombre: "3.150 Robux", precio: "$55.98 | 63.258 Bs", disponible: true, terminos: "Entrega según método disponible." },
+              { nombre: "4.500 Robux", precio: "$79.98 | 90.378 Bs", disponible: true, terminos: "Entrega según método disponible." },
+              { nombre: "10.000 Robux", precio: "$159.98 | 180.778 Bs", disponible: true, terminos: "Entrega según método disponible." }
+            ]
+          },
+          {
+            nombre: "Free Fire (Diamantes)",
+            planes: [
+              { nombre: "110 Diamantes", precio: "$1.86 | 2.101,80 Bs", disponible: true, terminos: "Recarga por ID. Verificar ID antes de pagar." },
+              { nombre: "341 Diamantes", precio: "$5.64 | 6.373,20 Bs", disponible: true, terminos: "Recarga por ID. Verificar ID antes de pagar." },
+              { nombre: "572 Diamantes", precio: "$9.18 | 10.373,40 Bs", disponible: true, terminos: "Recarga por ID. Verificar ID antes de pagar." },
+              { nombre: "1.166 Diamantes", precio: "$17.56 | 19.842,80 Bs", disponible: true, terminos: "Recarga por ID. Verificar ID antes de pagar." },
+              { nombre: "2.376 Diamantes", precio: "$34.54 | 39.030,20 Bs", disponible: true, terminos: "Recarga por ID. Verificar ID antes de pagar." },
+              { nombre: "6.138 Diamantes", precio: "$87.40 | 98.762,00 Bs", disponible: true, terminos: "Recarga por ID. Verificar ID antes de pagar." }
+            ]
+          },
+          {
+            nombre: "GTA VI (PS5)",
+            planes: [
+              { nombre: "Edición / Reserva", precio: "$59.00 | 66.670 Bs", disponible: true, terminos: "Sujeto a condiciones de lanzamiento y entrega." }
+            ]
+          }
+        ]
       }
     ];
 
-    // =========================================================================
-    // 2. ESTADO INTERNO Y REFERENCIAS DEL DOM
-    // =========================================================================
-    let allPlatforms = [];
-    let currentFilter = "all";
-    let searchQuery = "";
-    let autoRefreshTimer = null;
-    const AUTO_REFRESH_INTERVAL_MS = 60000; // 60 segundos
-
-    const loadingEl = document.getElementById("loading-state");
-    const categoriesContainerEl = document.getElementById("categories-container");
-    const emptyEl = document.getElementById("empty-state");
-    const errorBanner = document.getElementById("error-banner");
-    const errorMessageEl = document.getElementById("error-message");
-    const retryBtn = document.getElementById("retry-btn");
-    const searchInput = document.getElementById("search-input");
-    const clearSearchBtn = document.getElementById("clear-search");
-    const statTotalEl = document.getElementById("stat-total");
-    const statDisponiblesEl = document.getElementById("stat-disponibles");
-    const statAgotadasEl = document.getElementById("stat-agotadas");
-    const lastUpdatedEl = document.getElementById("last-updated").querySelector("span");
-    const refreshBtn = document.getElementById("refresh-btn");
-    const refreshIcon = document.getElementById("refresh-icon");
-    const autoRefreshToggle = document.getElementById("auto-refresh-toggle");
-    const filterPills = Array.from(document.querySelectorAll(".filter-pill"));
-
-    // =========================================================================
-    // 3. PARSEO DE CSV Y CLASIFICACIÓN
-    // =========================================================================
-    function parseCSV(csvText) {
-      const rows = [];
-      let currentRow = [];
-      let currentField = "";
-      let insideQuotes = false;
-
-      for (let i = 0; i < csvText.length; i++) {
-        const char = csvText[i];
-        const nextChar = csvText[i + 1];
-
-        if (char === '"') {
-          if (insideQuotes && nextChar === '"') {
-            currentField += '"';
-            i++;
-          } else {
-            insideQuotes = !insideQuotes;
-          }
-        } else if (char === "," && !insideQuotes) {
-          currentRow.push(currentField.trim());
-          currentField = "";
-        } else if ((char === "\n" || char === "\r") && !insideQuotes) {
-          if (char === "\r" && nextChar === "\n") i++;
-          currentRow.push(currentField.trim());
-          if (currentRow.some((cell) => cell !== "")) {
-            rows.push(currentRow);
-          }
-          currentRow = [];
-          currentField = "";
-        } else {
-          currentField += char;
-        }
+    const PAGOS = [
+      {
+        nombre: "📲 Pago Móvil",
+        datos: "📞 Teléfono: 0412-7044582\n🪪 C.I.: V-33.236.467\n🏦 Banco: Venezuela"
+      },
+      {
+        nombre: "🌐 Binance",
+        datos: "🆔 ID: 1178646988"
+      },
+      {
+        nombre: "🔵 PayPal (Mín. $3)",
+        datos: "[SOLICITAR CORREO ANTES DE REALIZAR PAGO]"
       }
+    ];
 
-      if (currentField !== "" || currentRow.length > 0) {
-        currentRow.push(currentField.trim());
-        if (currentRow.some((cell) => cell !== "")) {
-          rows.push(currentRow);
-        }
-      }
+    document.getElementById("link-grupo").href = LINK_GRUPO_WHATSAPP;
 
-      return rows;
-    }
+    const root = document.getElementById("secciones-stock");
+    SECCIONES.forEach(sec => {
+      const h2 = document.createElement("h2");
+      h2.textContent = sec.titulo;
+      root.appendChild(h2);
 
-    function detectCategory(platformName) {
-      const lower = (platformName || "").toLowerCase();
-      for (const cat of CATEGORIES) {
-        if (cat.keywords.length > 0 && cat.keywords.some((kw) => lower.includes(kw))) {
-          return cat.id;
-        }
-      }
-      return CATEGORIES[CATEGORIES.length - 1].id;
-    }
+      sec.productos.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "producto";
 
-    function mapCSVRows(rows) {
-      if (!rows || rows.length === 0) return [];
-
-      let nameIdx = 0;
-      let statusIdx = 1;
-      let startRow = 0;
-
-      const headerRow = rows[0].map((cell) => cell.toLowerCase().trim());
-      const foundNameIdx = headerRow.findIndex((h) => h.includes("plataforma") || h.includes("servicio") || h.includes("nombre"));
-      const foundStatusIdx = headerRow.findIndex((h) => h.includes("estado") || h.includes("disponibilidad") || h.includes("status"));
-
-      if (foundNameIdx !== -1 || foundStatusIdx !== -1) {
-        nameIdx = foundNameIdx !== -1 ? foundNameIdx : 0;
-        statusIdx = foundStatusIdx !== -1 ? foundStatusIdx : 1;
-        startRow = 1;
-      }
-
-      const items = [];
-      for (let i = startRow; i < rows.length; i++) {
-        const row = rows[i];
-        const name = (row[nameIdx] || "").trim();
-        const status = (row[statusIdx] || "").trim();
-        if (name) {
-          items.push({
-            name,
-            status: status || "Disponible",
-            categoryId: detectCategory(name),
-          });
-        }
-      }
-
-      return items;
-    }
-
-    function classifyStatus(statusText) {
-      const value = (statusText || "").toLowerCase().trim();
-      if (value.includes("agot") || value.includes("no disponible") || value.includes("sin stock")) {
-        return "agotado";
-      }
-      if (value.includes("poca") || value.includes("últim") || value.includes("ultim")) {
-        return "pocas";
-      }
-      if (value === "disponible" || (value.includes("disponible") && !value.includes("no"))) {
-        return "disponible";
-      }
-      return "pocas";
-    }
-
-    function getStatusStyle(statusKey, originalLabel) {
-      switch (statusKey) {
-        case "disponible":
-          return {
-            label: "Disponible",
-            badgeClasses: "bg-emerald-500/15 text-emerald-300 border-emerald-400/40",
-            dotClasses: "bg-emerald-400 pulse-dot",
-            cardBorder: "border-emerald-400/20 hover:border-emerald-400/45",
-          };
-        case "agotado":
-          return {
-            label: "Agotado",
-            badgeClasses: "bg-rose-500/15 text-rose-300 border-rose-400/35",
-            dotClasses: "bg-rose-400",
-            cardBorder: "border-slate-700/60 hover:border-rose-400/35 opacity-85",
-          };
-        default:
-          return {
-            label: originalLabel || "Pocas unidades",
-            badgeClasses: "bg-amber-500/15 text-amber-300 border-amber-400/40",
-            dotClasses: "bg-amber-400",
-            cardBorder: "border-amber-400/25 hover:border-amber-400/50",
-          };
-      }
-    }
-
-    function escapeHTML(str) {
-      return (str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#039;");
-    }
-
-    // =========================================================================
-    // 4. ACTUALIZACIÓN DE INTERFAZ Y RENDERIZADO
-    // =========================================================================
-    function updateTimestamp() {
-      const now = new Date();
-      const timeStr = now.toLocaleTimeString("es-VE", {
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        hour12: true,
-      });
-      lastUpdatedEl.textContent = `Última actualización: ${timeStr}`;
-    }
-
-    function updateStatsAndFilters() {
-      const counts = { all: allPlatforms.length, disponible: 0, agotado: 0, pocas: 0 };
-
-      allPlatforms.forEach((item) => {
-        const key = classifyStatus(item.status);
-        if (counts[key] !== undefined) {
-          counts[key] += 1;
-        }
-      });
-
-      statTotalEl.textContent = counts.all;
-      statDisponiblesEl.textContent = counts.disponible;
-      statAgotadasEl.textContent = counts.agotado;
-
-      filterPills.forEach((btn) => {
-        const filterKey = btn.dataset.filter;
-        const countEl = btn.querySelector(".pill-count");
-        if (countEl) countEl.textContent = counts[filterKey] ?? 0;
-
-        const isActive = currentFilter === filterKey;
-        if (isActive) {
-          btn.className = "filter-pill shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer active:scale-95 bg-sky-500 border-sky-300 text-white shadow-lg shadow-sky-900/50";
-        } else {
-          btn.className = "filter-pill shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer active:scale-95 glass-card border-sky-400/20 text-slate-300 hover:bg-navy-700/70 hover:text-white";
-        }
-      });
-    }
-
-    function renderCategories() {
-      const q = searchQuery.trim().toLowerCase();
-
-      const filtered = allPlatforms.filter((item) => {
-        const key = classifyStatus(item.status);
-        const matchesFilter = currentFilter === "all" || key === currentFilter;
-        const matchesSearch = q === "" || item.name.toLowerCase().includes(q);
-        return matchesFilter && matchesSearch;
-      });
-
-      if (filtered.length === 0) {
-        categoriesContainerEl.innerHTML = "";
-        categoriesContainerEl.classList.add("hidden");
-        emptyEl.classList.remove("hidden");
-        return;
-      }
-
-      emptyEl.classList.add("hidden");
-      categoriesContainerEl.classList.remove("hidden");
-
-      const sectionsHTML = CATEGORIES.map((category) => {
-        const items = filtered.filter((item) => item.categoryId === category.id);
-        if (items.length === 0) return "";
-
-        const availableCount = items.filter((i) => classifyStatus(i.status) === "disponible").length;
-
-        const cardsHTML = items
-          .map((item) => {
-            const key = classifyStatus(item.status);
-            const style = getStatusStyle(key, item.status);
-
-            return `
-              <article class="glass-card rounded-2xl p-4 sm:p-5 border ${style.cardBorder} shadow-md transition flex items-center justify-between gap-3">
-                <h3 class="text-sm sm:text-base font-bold text-white tracking-tight leading-snug break-words">
-                  ${escapeHTML(item.name)}
-                </h3>
-                <span class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-bold ${style.badgeClasses}">
-                  <span class="w-2 h-2 rounded-full ${style.dotClasses}"></span>
-                  <span>${escapeHTML(style.label)}</span>
-                </span>
-              </article>
-            `;
-          })
-          .join("");
-
-        return `
-          <section class="space-y-3" aria-label="${escapeHTML(category.title)}">
-            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-sky-500/20">
-              <h2 class="text-base sm:text-lg font-extrabold text-white tracking-tight">
-                ${escapeHTML(category.title)}
-              </h2>
-              <div class="flex items-center gap-2 text-xs font-semibold">
-                <span class="px-2.5 py-1 rounded-full border ${category.accent}">
-                  ${items.length} ${items.length === 1 ? "opción" : "opciones"}
-                </span>
-                <span class="px-2.5 py-1 rounded-full border bg-emerald-500/10 border-emerald-400/30 text-emerald-300">
-                  ${availableCount} disp.
-                </span>
-              </div>
+        const disp = item.planes.filter(p => p.disponible).length;
+        const planesHTML = item.planes.map(p => `
+          <div class="plan-card">
+            <div class="plan-top">
+              <span class="plan-nombre">${p.nombre}</span>
+              <span class="precio">${p.precio}</span>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
-              ${cardsHTML}
-            </div>
-          </section>
+            <span class="estado ${p.disponible ? "disponible" : "agotado"}">
+              ${p.disponible ? "Disponible" : "Agotado"}
+            </span>
+            <div class="terminos"><strong>Términos:</strong> ${p.terminos}</div>
+          </div>
+        `).join("");
+
+        card.innerHTML = `
+          <button class="producto-header" type="button">
+            <span>${item.nombre}</span>
+            <span class="resumen-estado">${disp}/${item.planes.length} disp.</span>
+          </button>
+          <div class="producto-body">${planesHTML}</div>
         `;
-      }).join("");
 
-      categoriesContainerEl.innerHTML = sectionsHTML;
-    }
+        card.querySelector(".producto-header").addEventListener("click", () => {
+          card.classList.toggle("abierto");
+        });
 
-    // =========================================================================
-    // 5. CARGA EN TIEMPO REAL DESDE GOOGLE SHEETS
-    // =========================================================================
-    async function fetchAvailability(isInitialLoad = false) {
-      refreshIcon.classList.add("rotate-180");
-      errorBanner.classList.add("hidden");
-
-      if (isInitialLoad) {
-        loadingEl.classList.remove("hidden");
-        categoriesContainerEl.classList.add("hidden");
-        emptyEl.classList.add("hidden");
-      }
-
-      try {
-        const cacheBustUrl = `${SHEET_CSV_URL}${SHEET_CSV_URL.includes("?") ? "&" : "?"}_t=${Date.now()}`;
-        const response = await fetch(cacheBustUrl, { cache: "no-store" });
-
-        if (!response.ok) {
-          throw new Error(`Error HTTP ${response.status}`);
-        }
-
-        const csvText = await response.text();
-        const rows = parseCSV(csvText);
-        const mapped = mapCSVRows(rows);
-
-        if (mapped.length === 0) {
-          throw new Error("La hoja de cálculo está vacía o no tiene filas válidas.");
-        }
-
-        allPlatforms = mapped;
-        updateTimestamp();
-        updateStatsAndFilters();
-        renderCategories();
-      } catch (err) {
-        errorMessageEl.textContent = "No se pudo cargar la hoja en vivo en este momento. Verifica tu conexión e intenta de nuevo.";
-        errorBanner.classList.remove("hidden");
-        if (allPlatforms.length === 0) {
-          categoriesContainerEl.classList.add("hidden");
-        }
-      } finally {
-        loadingEl.classList.add("hidden");
-        setTimeout(() => refreshIcon.classList.remove("rotate-180"), 350);
-      }
-    }
-
-    function configureAutoRefresh() {
-      if (autoRefreshTimer) {
-        clearInterval(autoRefreshTimer);
-        autoRefreshTimer = null;
-      }
-      if (autoRefreshToggle.checked) {
-        autoRefreshTimer = setInterval(() => {
-          fetchAvailability(false);
-        }, AUTO_REFRESH_INTERVAL_MS);
-      }
-    }
-
-    // Eventos de filtros
-    filterPills.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        currentFilter = btn.dataset.filter;
-        updateStatsAndFilters();
-        renderCategories();
+        root.appendChild(card);
       });
     });
 
-    // Evento de búsqueda
-    searchInput.addEventListener("input", (e) => {
-      searchQuery = e.target.value;
-      const hasText = searchQuery.length > 0;
-      clearSearchBtn.classList.toggle("hidden", !hasText);
-      clearSearchBtn.classList.toggle("flex", hasText);
-      renderCategories();
-    });
+    function copiarTexto(texto, boton) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(texto).then(() => {
+          mostrarCopiado(boton);
+        }).catch(() => {
+          copiarFallback(texto, boton);
+        });
+      } else {
+        copiarFallback(texto, boton);
+      }
+    }
 
-    clearSearchBtn.addEventListener("click", () => {
-      searchQuery = "";
-      searchInput.value = "";
-      clearSearchBtn.classList.add("hidden");
-      clearSearchBtn.classList.remove("flex");
-      searchInput.focus();
-      renderCategories();
-    });
+    function copiarFallback(texto, boton) {
+      const area = document.createElement("textarea");
+      area.value = texto;
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.focus();
+      area.select();
+      try { document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(area);
+      mostrarCopiado(boton);
+    }
 
-    // Controles de actualización
-    refreshBtn.addEventListener("click", () => fetchAvailability(false));
-    retryBtn.addEventListener("click", () => fetchAvailability(allPlatforms.length === 0));
-    autoRefreshToggle.addEventListener("change", configureAutoRefresh);
+    function mostrarCopiado(boton) {
+      const textoOriginal = boton.textContent;
+      boton.textContent = "¡Copiado!";
+      boton.classList.add("copiado");
+      setTimeout(() => {
+        boton.textContent = textoOriginal;
+        boton.classList.remove("copiado");
+      }, 1800);
+    }
 
-    // Inicio
-    window.addEventListener("DOMContentLoaded", () => {
-      fetchAvailability(true);
-      configureAutoRefresh();
+    const pagosCont = document.getElementById("lista-pagos");
+    PAGOS.forEach(p => {
+      const card = document.createElement("div");
+      card.className = "pago-card";
+
+      card.innerHTML = `
+        <button class="pago-header" type="button">
+          <span>${p.nombre}</span>
+          <span class="resumen-estado">Ver datos</span>
+        </button>
+        <div class="pago-body">
+          <div class="pago-datos">${p.datos}</div>
+          <button class="btn-copiar" type="button">Copiar datos de ${p.nombre}</button>
+        </div>
+      `;
+
+      const header = card.querySelector(".pago-header");
+      const estado = card.querySelector(".resumen-estado");
+      header.addEventListener("click", () => {
+        const abierto = card.classList.toggle("abierto");
+        estado.textContent = abierto ? "Ocultar" : "Ver datos";
+      });
+
+      const btnCopiar = card.querySelector(".btn-copiar");
+      btnCopiar.addEventListener("click", () => copiarTexto(p.datos, btnCopiar));
+
+      pagosCont.appendChild(card);
     });
   </script>
 </body>
